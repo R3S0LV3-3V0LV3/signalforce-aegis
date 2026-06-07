@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "signalforge-aegis"
+version = "0.1.0"
+description = "CLI-first local SignalForge Aegis bootstrap."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "pydantic>=2.10",
+  "pydantic-settings>=2.7",
+  "rich>=13.9",
+  "streamlit>=1.41",
+  "typer>=0.15",
+  "uvicorn>=0.34",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "ruff>=0.9",
+]
+
+[project.scripts]
+sfag-cli = "sfag.main:app"
+
+[tool.setuptools.packages.find]
+where = ["apps/cli", "apps/api", "packages"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

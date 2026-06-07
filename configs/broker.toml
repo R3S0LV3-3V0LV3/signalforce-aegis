@@ -1,0 +1,10 @@
+[broker]
+autonomy_tier = "ACT-2"
+deny_network_by_default = true
+cost_ceiling_tokens = 250000
+
+[broker.controls]
+mcp_2_no_dynamic_command_construction = true
+mcp_5_output_sanitisation_gate = true
+mcp_7_registry_provenance_check = true
+mcp_11_per_session_cost_ceiling = true

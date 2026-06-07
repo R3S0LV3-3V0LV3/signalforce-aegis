@@ -1,0 +1,6 @@
+[models]
+primary_reasoner = "qwen3.5:35b-a3b-coding-nvfp4"
+router = "qwen3.5:4b"
+lighter_alternative = "gemma4:12b"
+embeddings = "bge-m3"
+reranker = "bge-reranker-v2-m3"

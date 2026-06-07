@@ -1,0 +1,108 @@
+# macOS / editor noise
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+*.token
+*.secret
+credentials.json
+secrets.json
+
+# Agent/client local state
+.codex/
+.claude/settings.local.json
+.cursor/
+.continue/
+
+# Python
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node / JS tooling
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Promptfoo local eval state
+.promptfoo/
+promptfoo.db*
+
+# Local data, generated stores, and run artifacts
+data/*
+!data/**/
+!data/**/.gitkeep
+!data/README.md
+artifacts/*
+!artifacts/**/
+!artifacts/**/.gitkeep
+!artifacts/README.md
+runs/*
+!runs/.gitkeep
+!runs/README.md
+
+# Databases, indexes, and large generated files
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.duckdb
+*.duckdb.wal
+*.lance
+*.parquet
+*.arrow
+*.feather
+
+# Model and ML caches if created inside the repo
+models/
+checkpoints/
+weights/
+.cache/
+.huggingface/
+.ollama/
+.mlx/
+
+# Docker / service local state
+docker/.env
+docker/data/
+docker/volumes/
+
+# Private research corpora / scratch archives
+.archive/
+
+# Coordination runtime logs; keep protocol/templates/status tracked
+.coordination/handoffs/*.md
+!.coordination/handoffs/README.md

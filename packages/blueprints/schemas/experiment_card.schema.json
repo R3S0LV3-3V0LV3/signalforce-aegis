@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://signalforge-aegis.local/schemas/experiment-card.schema.json",
+  "title": "ExperimentCard",
+  "type": "object",
+  "required": ["id", "title", "objective", "success_metric", "autonomy_tier"],
+  "properties": {
+    "id": { "type": "string" },
+    "title": { "type": "string" },
+    "objective": { "type": "string" },
+    "success_metric": { "type": "string" },
+    "autonomy_tier": { "enum": ["ACT-1", "ACT-2", "ACT-3", "ACT-4"] }
+  },
+  "additionalProperties": false
+}

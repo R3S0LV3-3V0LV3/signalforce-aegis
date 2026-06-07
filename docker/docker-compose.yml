@@ -1,0 +1,17 @@
+services:
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006"
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    volumes:
+      - ../data/phoenix:/mnt/data
+
+  sandbox-worker:
+    image: alpine:3.20
+    command: ["sh", "-c", "sleep infinity"]
+    network_mode: "none"
+    read_only: true
+    tmpfs:
+      - /tmp

@@ -1,0 +1,1 @@
+"""SignalForge Aegis CLI package."""

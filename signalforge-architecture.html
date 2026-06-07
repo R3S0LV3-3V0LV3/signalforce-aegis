@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SignalForge Aegis — Architecture Reference</title>
+<style>
+:root{
+  --bg:#07090f;--surface:#0d1117;--surface2:#141b26;
+  --border:#1e2533;--border2:#2a3347;
+  --text:#c9d1d9;--muted:#6e7d91;--dim:#3d4f63;
+  --amber:#f0a832;--amber-dim:rgba(240,168,50,0.12);
+  --blue:#4a9eff;--blue-dim:rgba(74,158,255,0.12);
+  --green:#3dd68c;--green-dim:rgba(61,214,140,0.12);
+  --red:#f05d5d;--red-dim:rgba(240,93,93,0.12);
+  --violet:#b388ff;--violet-dim:rgba(179,136,255,0.12);
+  --orange:#ff9d4a;--orange-dim:rgba(255,157,74,0.12);
+  --sky:#7ec8f8;--sky-dim:rgba(126,200,248,0.12);
+  --teal:#2dd4bf;--teal-dim:rgba(45,212,191,0.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:var(--bg);color:var(--text);font-family:ui-monospace,'Cascadia Code','Fira Code','Courier New',monospace;min-height:100vh;font-size:13px;}
+a{color:var(--amber);text-decoration:none;}
+
+/* ── Header ── */
+#header{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:14px 24px;display:flex;align-items:center;gap:20px;
+  position:sticky;top:0;z-index:100;
+}
+.hd-mark{color:var(--amber);font-size:16px;font-weight:800;letter-spacing:.06em;}
+.hd-sep{color:var(--dim);}
+.hd-sub{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;}
+.hd-tag{margin-left:auto;background:var(--amber-dim);border:1px solid var(--amber);color:var(--amber);font-size:9px;padding:3px 8px;border-radius:2px;letter-spacing:.1em;}
+
+/* ── Tabs ── */
+#nav{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:0 16px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;
+}
+#nav::-webkit-scrollbar{display:none;}
+.tab{
+  background:none;border:none;border-bottom:2px solid transparent;
+  color:var(--muted);cursor:pointer;font-family:inherit;font-size:10px;
+  letter-spacing:.09em;padding:10px 14px;text-transform:uppercase;white-space:nowrap;
+  transition:color .15s,border-color .15s;
+}
+.tab:hover{color:var(--text);}
+.tab.on{color:var(--amber);border-bottom-color:var(--amber);}
+
+/* ── Content ── */
+#main{padding:20px 20px 40px;}
+.panel{display:none;}
+.panel.on{display:block;}
+
+.pane-head{margin-bottom:16px;}
+.pane-title{color:var(--amber);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px;}
+.pane-desc{color:var(--muted);font-size:11px;line-height:1.65;max-width:780px;}
+
+.diagram-wrap{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;overflow:auto;padding:12px;
+}
+.diagram-wrap svg{display:block;max-width:100%;}
+
+.legend{
+  margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;
+}
+.leg-item{
+  display:flex;align-items:center;gap:6px;
+  font-size:9px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;
+}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+
+/* ── Metric grid (tab 7) ── */
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:16px;}
+.metric-card{
+  background:var(--surface2);border:1px solid var(--border);border-radius:5px;
+  padding:12px;
+}
+.mc-cat{font-size:8.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;}
+.mc-name{font-size:11px;color:var(--text);margin-bottom:4px;}
+.mc-target{font-size:13px;font-weight:700;}
+.mc-how{font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.5;}
+.pass{color:var(--green);}
+.warn{color:var(--amber);}
+.crit{color:var(--red);}
+.new-badge{display:inline-block;background:var(--violet-dim);border:1px solid var(--violet);color:var(--violet);font-size:7px;padding:1px 5px;border-radius:2px;margin-left:5px;vertical-align:middle;letter-spacing:.08em;}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <span class="hd-mark">⬡ SIGNALFORGE AEGIS</span>
+  <span class="hd-sep">·</span>
+  <span class="hd-sub">Architecture Reference — Frontier Builder OS + Agent Harness Lab</span>
+  <span class="hd-tag">M4 PRO · 48 GB · LOCAL-FIRST</span>
+</div>
+
+<div id="nav">
+  <button class="tab on"  onclick="show('arch')">01 — System Architecture</button>
+  <button class="tab"     onclick="show('flow')">02 — Data Flow</button>
+  <button class="tab"     onclick="show('life')">03 — Signal Lifecycle</button>
+  <button class="tab"     onclick="show('retr')">04 — Retrieval Architecture</button>
+  <button class="tab"     onclick="show('brok')">05 — MCP Broker</button>
+  <button class="tab"     onclick="show('mem')">06 — Memory Architecture</button>
+  <button class="tab"     onclick="show('eval')">07 — Evaluation Harness</button>
+  <button class="tab"     onclick="show('feed')">08 — Feedback Loops</button>
+</div>
+
+<div id="main">
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 1 — SYSTEM ARCHITECTURE
+══════════════════════════════════════════════════════════ -->
+<div id="p-arch" class="panel on">
+  <div class="pane-head">
+    <div class="pane-title">01 — System Architecture</div>
+    <div class="pane-desc">Eleven layers from user interface down to persistent storage. Data flows downward through each layer; feedback flows upward from Evaluation to Signal Intelligence (green). Context Engineering is the newly elevated architectural layer that enforces token budgets and window lifecycle across all agent turns.</div>
+  </div>
+  <div class="diagram-wrap">
+<svg viewBox="0 0 860 772" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:600px">
+<defs>
+  <marker id="ab" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4a9eff"/></marker>
+  <marker id="ag" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#3dd68c"/></marker>
+  <marker id="aa" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f0a832"/></marker>
+  <marker id="ar" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f05d5d"/></marker>
+</defs>
+<rect width="860" height="772" fill="#07090f"/>
+
+<!-- Helper macro pattern: each layer is y, bg, accent, num, name, desc, badges... -->
+
+<!-- L01 INTERFACE -->
+<rect x="0" y="8" width="860" height="58" fill="#0d1e38" rx="3"/>
+<rect x="0" y="8" width="5" height="58" fill="#4a9eff" rx="1"/>
+<text x="14" y="25" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·01</text>
+<text x="14" y="48" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">INTERFACE</text>
+<rect x="170" y="22" width="70" height="22" fill="rgba(74,158,255,.15)" rx="3"/><text x="205" y="36" fill="#4a9eff" font-size="10" text-anchor="middle" font-family="monospace">sfag-cli</text>
+<rect x="248" y="22" width="68" height="22" fill="rgba(74,158,255,.15)" rx="3"/><text x="282" y="36" fill="#4a9eff" font-size="10" text-anchor="middle" font-family="monospace">FastAPI</text>
+<rect x="324" y="22" width="76" height="22" fill="rgba(74,158,255,.15)" rx="3"/><text x="362" y="36" fill="#4a9eff" font-size="10" text-anchor="middle" font-family="monospace">Streamlit</text>
+<rect x="408" y="22" width="90" height="22" fill="rgba(74,158,255,.1)" rx="3"/><text x="453" y="36" fill="#6aafff" font-size="10" text-anchor="middle" font-family="monospace">DAG Viewer</text>
+<text x="562" y="37" fill="#3d4f63" font-size="9" font-family="monospace">CLI · Job router · Dashboard · Experiment view</text>
+<!-- flow arrow right col -->
+<line x1="828" y1="66" x2="828" y2="73" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L02 CONTEXT ENGINEERING [NEW] -->
+<rect x="0" y="74" width="860" height="58" fill="#1a0e3a" rx="3"/>
+<rect x="0" y="74" width="5" height="58" fill="#b388ff" rx="1"/>
+<rect x="728" y="78" width="36" height="14" fill="rgba(179,136,255,.25)" rx="2"/><text x="746" y="88" fill="#b388ff" font-size="8" text-anchor="middle" font-weight="700" font-family="monospace">NEW</text>
+<text x="14" y="91" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·02</text>
+<text x="14" y="114" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">CONTEXT ENGINEERING</text>
+<rect x="256" y="88" width="96" height="22" fill="rgba(179,136,255,.15)" rx="3"/><text x="304" y="102" fill="#b388ff" font-size="10" text-anchor="middle" font-family="monospace">Budget Mgr</text>
+<rect x="360" y="88" width="104" height="22" fill="rgba(179,136,255,.15)" rx="3"/><text x="412" y="102" fill="#b388ff" font-size="10" text-anchor="middle" font-family="monospace">Window Lifecycle</text>
+<rect x="472" y="88" width="96" height="22" fill="rgba(179,136,255,.12)" rx="3"/><text x="520" y="102" fill="#c9aaff" font-size="10" text-anchor="middle" font-family="monospace">Compression</text>
+<text x="580" y="102" fill="#3d4f63" font-size="9" font-family="monospace">Token budget · Episodic decompress · Hard limits</text>
+<line x1="828" y1="132" x2="828" y2="139" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L03 ORCHESTRATION -->
+<rect x="0" y="140" width="860" height="58" fill="#041e10" rx="3"/>
+<rect x="0" y="140" width="5" height="58" fill="#3dd68c" rx="1"/>
+<text x="14" y="157" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·03</text>
+<text x="14" y="180" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">ORCHESTRATION</text>
+<rect x="198" y="154" width="80" height="22" fill="rgba(61,214,140,.15)" rx="3"/><text x="238" y="168" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace">LangGraph</text>
+<rect x="286" y="154" width="86" height="22" fill="rgba(61,214,140,.15)" rx="3"/><text x="329" y="168" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace">Supervisor</text>
+<rect x="380" y="154" width="96" height="22" fill="rgba(61,214,140,.15)" rx="3"/><text x="428" y="168" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace">DAG Executor</text>
+<rect x="484" y="154" width="82" height="22" fill="rgba(61,214,140,.12)" rx="3"/><text x="525" y="168" fill="#5ee0a2" font-size="10" text-anchor="middle" font-family="monospace">POLARIS</text>
+<text x="576" y="168" fill="#3d4f63" font-size="9" font-family="monospace">Plan → Validate → DAG → Execute</text>
+<line x1="828" y1="198" x2="828" y2="205" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L04 SIGNAL INTELLIGENCE -->
+<rect x="0" y="206" width="860" height="58" fill="#2a1100" rx="3"/>
+<rect x="0" y="206" width="5" height="58" fill="#f0a832" rx="1"/>
+<text x="14" y="223" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·04</text>
+<text x="14" y="246" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">SIGNAL INTELLIGENCE</text>
+<rect x="256" y="220" width="72" height="22" fill="rgba(240,168,50,.15)" rx="3"/><text x="292" y="234" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace">Extractor</text>
+<rect x="336" y="220" width="62" height="22" fill="rgba(240,168,50,.15)" rx="3"/><text x="367" y="234" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace">Ranker</text>
+<rect x="406" y="220" width="94" height="22" fill="rgba(240,168,50,.15)" rx="3"/><text x="453" y="234" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace">Signal Graph</text>
+<rect x="508" y="220" width="104" height="22" fill="rgba(240,168,50,.12)" rx="3"/><text x="560" y="234" fill="#f5bf60" font-size="10" text-anchor="middle" font-family="monospace">Lifecycle Store</text>
+<text x="622" y="234" fill="#3d4f63" font-size="9" font-family="monospace">World model of the frontier</text>
+<line x1="828" y1="264" x2="828" y2="271" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L05 MODEL INFERENCE -->
+<rect x="0" y="272" width="860" height="58" fill="#1c1208" rx="3"/>
+<rect x="0" y="272" width="5" height="58" fill="#ff9d4a" rx="1"/>
+<text x="14" y="289" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·05</text>
+<text x="14" y="312" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">MODEL INFERENCE</text>
+<rect x="226" y="286" width="110" height="22" fill="rgba(255,157,74,.15)" rx="3"/><text x="281" y="300" fill="#ff9d4a" font-size="10" text-anchor="middle" font-family="monospace">Qwen3.5-35B-A3B</text>
+<rect x="344" y="286" width="82" height="22" fill="rgba(255,157,74,.15)" rx="3"/><text x="385" y="300" fill="#ff9d4a" font-size="10" text-anchor="middle" font-family="monospace">Qwen3.5-4B</text>
+<rect x="434" y="286" width="68" height="22" fill="rgba(255,157,74,.12)" rx="3"/><text x="468" y="300" fill="#ffb87a" font-size="10" text-anchor="middle" font-family="monospace">BGE-M3</text>
+<rect x="510" y="286" width="78" height="22" fill="rgba(255,157,74,.12)" rx="3"/><text x="549" y="300" fill="#ffb87a" font-size="10" text-anchor="middle" font-family="monospace">Reranker</text>
+<text x="600" y="300" fill="#3d4f63" font-size="9" font-family="monospace">Ollama 0.19+ MLX · NVFP4</text>
+<line x1="828" y1="330" x2="828" y2="337" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L06 RETRIEVAL -->
+<rect x="0" y="338" width="860" height="58" fill="#081e34" rx="3"/>
+<rect x="0" y="338" width="5" height="58" fill="#7ec8f8" rx="1"/>
+<text x="14" y="355" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·06</text>
+<text x="14" y="378" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">RETRIEVAL  ·  3-TIER</text>
+<rect x="220" y="352" width="82" height="22" fill="rgba(126,200,248,.2)" rx="3"/><text x="261" y="366" fill="#7ec8f8" font-size="10" text-anchor="middle" font-family="monospace">EXSEARCH</text>
+<rect x="310" y="352" width="108" height="22" fill="rgba(126,200,248,.15)" rx="3"/><text x="364" y="366" fill="#7ec8f8" font-size="10" text-anchor="middle" font-family="monospace">ReaLM-Retrieve</text>
+<rect x="426" y="352" width="82" height="22" fill="rgba(126,200,248,.12)" rx="3"/><text x="467" y="366" fill="#a0d8f8" font-size="10" text-anchor="middle" font-family="monospace">Prefetch</text>
+<rect x="516" y="352" width="90" height="22" fill="rgba(126,200,248,.1)" rx="3"/><text x="561" y="366" fill="#a0d8f8" font-size="10" text-anchor="middle" font-family="monospace">GraphRAG</text>
+<text x="616" y="366" fill="#3d4f63" font-size="9" font-family="monospace">Agentic → Hybrid → Graph</text>
+<line x1="828" y1="396" x2="828" y2="403" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L07 MCP BROKER -->
+<rect x="0" y="404" width="860" height="58" fill="#280610" rx="3"/>
+<rect x="0" y="404" width="5" height="58" fill="#f05d5d" rx="1"/>
+<rect x="724" y="408" width="60" height="14" fill="rgba(240,93,93,.25)" rx="2"/><text x="754" y="418" fill="#f05d5d" font-size="8" text-anchor="middle" font-weight="700" font-family="monospace">SECURITY</text>
+<text x="14" y="421" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·07</text>
+<text x="14" y="444" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">MCP BROKER  ·  TOOL EXEC</text>
+<rect x="292" y="418" width="72" height="22" fill="rgba(240,93,93,.15)" rx="3"/><text x="328" y="432" fill="#f05d5d" font-size="10" text-anchor="middle" font-family="monospace">ACT 1-4</text>
+<rect x="372" y="418" width="84" height="22" fill="rgba(240,93,93,.15)" rx="3"/><text x="414" y="432" fill="#f05d5d" font-size="10" text-anchor="middle" font-family="monospace">MCP 1…13</text>
+<rect x="464" y="418" width="78" height="22" fill="rgba(240,93,93,.15)" rx="3"/><text x="503" y="432" fill="#f05d5d" font-size="10" text-anchor="middle" font-family="monospace">Allow-list</text>
+<rect x="550" y="418" width="72" height="22" fill="rgba(240,93,93,.15)" rx="3"/><text x="586" y="432" fill="#f05d5d" font-size="10" text-anchor="middle" font-family="monospace">Sandbox</text>
+<line x1="828" y1="462" x2="828" y2="469" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L08 MEMORY -->
+<rect x="0" y="470" width="860" height="58" fill="#100e2e" rx="3"/>
+<rect x="0" y="470" width="5" height="58" fill="#818cf8" rx="1"/>
+<text x="14" y="487" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·08</text>
+<text x="14" y="510" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">MEMORY  ·  3-LEVEL</text>
+<rect x="220" y="484" width="94" height="22" fill="rgba(129,140,248,.2)" rx="3"/><text x="267" y="498" fill="#818cf8" font-size="10" text-anchor="middle" font-family="monospace">Working (ctx)</text>
+<rect x="322" y="484" width="84" height="22" fill="rgba(129,140,248,.15)" rx="3"/><text x="364" y="498" fill="#a5adfc" font-size="10" text-anchor="middle" font-family="monospace">Episodic</text>
+<rect x="414" y="484" width="104" height="22" fill="rgba(129,140,248,.12)" rx="3"/><text x="466" y="498" fill="#a5adfc" font-size="10" text-anchor="middle" font-family="monospace">Semantic Graph</text>
+<text x="528" y="498" fill="#3d4f63" font-size="9" font-family="monospace">in-mem · LanceDB · SQLite signal graph</text>
+<line x1="828" y1="528" x2="828" y2="535" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L09 EVALUATION -->
+<rect x="0" y="536" width="860" height="58" fill="#021e14" rx="3"/>
+<rect x="0" y="536" width="5" height="58" fill="#3dd68c" rx="1"/>
+<text x="14" y="553" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·09</text>
+<text x="14" y="576" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">EVALUATION</text>
+<rect x="190" y="550" width="80" height="22" fill="rgba(61,214,140,.15)" rx="3"/><text x="230" y="564" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace">Promptfoo</text>
+<rect x="278" y="550" width="90" height="22" fill="rgba(61,214,140,.12)" rx="3"/><text x="323" y="564" fill="#5ee0a2" font-size="10" text-anchor="middle" font-family="monospace">Faithfulness</text>
+<rect x="376" y="550" width="90" height="22" fill="rgba(61,214,140,.12)" rx="3"/><text x="421" y="564" fill="#5ee0a2" font-size="10" text-anchor="middle" font-family="monospace">Attribution</text>
+<rect x="474" y="550" width="66" height="22" fill="rgba(61,214,140,.12)" rx="3"/><text x="507" y="564" fill="#5ee0a2" font-size="10" text-anchor="middle" font-family="monospace">Safety</text>
+<rect x="548" y="550" width="80" height="22" fill="rgba(61,214,140,.1)" rx="3"/><text x="588" y="564" fill="#7ee8b4" font-size="10" text-anchor="middle" font-family="monospace">Phoenix</text>
+<text x="642" y="564" fill="#3d4f63" font-size="9" font-family="monospace">20 golden tasks</text>
+<line x1="828" y1="594" x2="828" y2="601" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L10 OBSERVABILITY -->
+<rect x="0" y="602" width="860" height="58" fill="#160826" rx="3"/>
+<rect x="0" y="602" width="5" height="58" fill="#c084fc" rx="1"/>
+<text x="14" y="619" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·10</text>
+<text x="14" y="642" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">OBSERVABILITY  ·  SECURITY</text>
+<rect x="310" y="616" width="80" height="22" fill="rgba(192,132,252,.15)" rx="3"/><text x="350" y="630" fill="#c084fc" font-size="10" text-anchor="middle" font-family="monospace">Trace IDs</text>
+<rect x="398" y="616" width="80" height="22" fill="rgba(192,132,252,.15)" rx="3"/><text x="438" y="630" fill="#c084fc" font-size="10" text-anchor="middle" font-family="monospace">Arize/Phx</text>
+<rect x="486" y="616" width="72" height="22" fill="rgba(192,132,252,.12)" rx="3"/><text x="522" y="630" fill="#d4a3ff" font-size="10" text-anchor="middle" font-family="monospace">Colima</text>
+<rect x="566" y="616" width="72" height="22" fill="rgba(192,132,252,.12)" rx="3"/><text x="602" y="630" fill="#d4a3ff" font-size="10" text-anchor="middle" font-family="monospace">Reports</text>
+<line x1="828" y1="660" x2="828" y2="667" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#ab)"/>
+
+<!-- L11 STORAGE -->
+<rect x="0" y="668" width="860" height="58" fill="#0a0d16" rx="3"/>
+<rect x="0" y="668" width="5" height="58" fill="#4e5d73" rx="1"/>
+<text x="14" y="685" fill="#3d4f63" font-size="8.5" font-family="monospace" letter-spacing=".1em">L·11</text>
+<text x="14" y="708" fill="#c9d1d9" font-size="12" font-weight="700" font-family="monospace">STORAGE</text>
+<rect x="190" y="682" width="72" height="22" fill="rgba(78,93,115,.2)" rx="3"/><text x="226" y="696" fill="#8090a8" font-size="10" text-anchor="middle" font-family="monospace">LanceDB</text>
+<rect x="270" y="682" width="64" height="22" fill="rgba(78,93,115,.2)" rx="3"/><text x="302" y="696" fill="#8090a8" font-size="10" text-anchor="middle" font-family="monospace">SQLite</text>
+<rect x="342" y="682" width="68" height="22" fill="rgba(78,93,115,.2)" rx="3"/><text x="376" y="696" fill="#8090a8" font-size="10" text-anchor="middle" font-family="monospace">DuckDB</text>
+<rect x="418" y="682" width="66" height="22" fill="rgba(78,93,115,.2)" rx="3"/><text x="451" y="696" fill="#8090a8" font-size="10" text-anchor="middle" font-family="monospace">Parquet</text>
+<text x="500" y="696" fill="#3d4f63" font-size="9" font-family="monospace">Vector · State+Tasks · Analytics · Artifacts</text>
+
+<!-- Feedback arrow: Eval → Signal Intel (left side, green) -->
+<line x1="22" y1="570" x2="22" y2="240" stroke="#3dd68c" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#ag)"/>
+<rect x="6" y="370" width="12" height="70" fill="#07090f"/>
+<text x="16" y="430" fill="#3dd68c" font-size="9" font-family="monospace" transform="rotate(-90,16,405)" text-anchor="middle">OUTCOME → SIGNAL UPDATE</text>
+
+<!-- Right side vertical flow label -->
+<text x="838" y="380" fill="#3d4f63" font-size="8" font-family="monospace" transform="rotate(90,838,380)" text-anchor="middle">DATA FLOW ↓</text>
+</svg>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#4a9eff"></div>Interface / Retrieval</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#b388ff"></div>Context Engineering (New)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3dd68c"></div>Orchestration / Evaluation</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f0a832"></div>Signal Intelligence</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#ff9d4a"></div>Model Inference</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f05d5d"></div>MCP Broker (Security-critical)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#818cf8"></div>Memory</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#4e5d73"></div>Storage</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 2 — DATA FLOW
+══════════════════════════════════════════════════════════ -->
+<div id="p-flow" class="panel">
+  <div class="pane-head">
+    <div class="pane-title">02 — End-to-End Data Flow</div>
+    <div class="pane-desc">Complete information journey from raw digest corpus through signal extraction, blueprint compilation, experiment execution, evaluation, and outcome feedback. The green feedback path on the right returns experiment outcomes to the Signal Graph, closing the epistemic loop.</div>
+  </div>
+  <div class="diagram-wrap">
+<svg viewBox="0 0 820 960" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:500px">
+<defs>
+  <marker id="fb" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4a9eff"/></marker>
+  <marker id="fg" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#3dd68c"/></marker>
+  <marker id="fa" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f0a832"/></marker>
+  <marker id="fgu" markerWidth="7" markerHeight="5" refX="0" refY="2.5" orient="auto"><polygon points="7 0,0 2.5,7 5" fill="#3dd68c"/></marker>
+</defs>
+<rect width="820" height="960" fill="#07090f"/>
+
+<!-- ── Stage helper: box at cx,y, w=320,h=44 ── -->
+<!-- Stages on left column (cx=220), feedback on right (x=620) -->
+
+<!-- INPUT -->
+<rect x="60" y="16" width="320" height="44" fill="#0d1e38" rx="4" stroke="#4a9eff" stroke-width="1"/>
+<text x="220" y="35" fill="#4a9eff" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">DIGEST CORPUS</text>
+<text x="220" y="51" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">46+ AI industry digests · 866 KB · raw markdown</text>
+<line x1="220" y1="60" x2="220" y2="74" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Parser -->
+<rect x="60" y="76" width="320" height="44" fill="#0f1117" rx="4" stroke="#1e2533" stroke-width="1"/>
+<text x="220" y="95" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">PARSER  ·  CHUNKER  ·  NORMALISER</text>
+<text x="220" y="111" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">packages/ingestion · Parquet staged artefacts</text>
+<line x1="220" y1="120" x2="220" y2="134" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Signal Extractor -->
+<rect x="60" y="136" width="320" height="44" fill="#2a1100" rx="4" stroke="#f0a832" stroke-width="1"/>
+<text x="220" y="155" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">SIGNAL EXTRACTOR  +  RANKER</text>
+<text x="220" y="171" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">packages/signals · Entities, tools, risks, patterns</text>
+<line x1="220" y1="180" x2="220" y2="194" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Signal Graph / World Model -->
+<rect x="60" y="196" width="320" height="52" fill="#3a1e00" rx="4" stroke="#f0a832" stroke-width="1.5"/>
+<text x="220" y="216" fill="#f0a832" font-size="11" text-anchor="middle" font-family="monospace" font-weight="800">SIGNAL GRAPH  ·  WORLD MODEL</text>
+<text x="220" y="232" fill="#c9a060" font-size="9" text-anchor="middle" font-family="monospace">Temporal · Causal · Confidence-weighted · Lifecycle states</text>
+<text x="220" y="244" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">SQLite signal graph + DuckDB analytics</text>
+<line x1="220" y1="248" x2="220" y2="262" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Blueprint Compiler -->
+<rect x="60" y="264" width="320" height="44" fill="#0f1117" rx="4" stroke="#1e2533" stroke-width="1"/>
+<text x="220" y="283" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">BLUEPRINT COMPILER</text>
+<text x="220" y="299" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">packages/blueprints · Ranked signals → Markdown + JSON</text>
+<line x1="220" y1="308" x2="220" y2="322" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Experiment Cards -->
+<rect x="60" y="324" width="320" height="44" fill="#0f1117" rx="4" stroke="#1e2533" stroke-width="1"/>
+<text x="220" y="343" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">EXPERIMENT CARD GENERATOR</text>
+<text x="220" y="359" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Signal → typed card: hypothesis · tools · eval criteria</text>
+<line x1="220" y1="368" x2="220" y2="382" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Context Budget Manager -->
+<rect x="60" y="384" width="320" height="44" fill="#1a0e3a" rx="4" stroke="#b388ff" stroke-width="1"/>
+<text x="220" y="403" fill="#b388ff" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">CONTEXT BUDGET MANAGER  ★ NEW</text>
+<text x="220" y="419" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Token cost per component · decompress episodic · enforce ceiling</text>
+<line x1="220" y1="428" x2="220" y2="442" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- POLARIS Planner -->
+<rect x="60" y="444" width="320" height="44" fill="#041e10" rx="4" stroke="#3dd68c" stroke-width="1"/>
+<text x="220" y="463" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">POLARIS PLANNER  →  DAG  →  VALIDATE</text>
+<text x="220" y="479" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Typed plan synthesis · validator-gated nodes · LangGraph</text>
+<line x1="220" y1="488" x2="220" y2="502" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- MCP Broker -->
+<rect x="60" y="504" width="320" height="52" fill="#280610" rx="4" stroke="#f05d5d" stroke-width="1.5"/>
+<text x="220" y="524" fill="#f05d5d" font-size="11" text-anchor="middle" font-family="monospace" font-weight="800">MCP BROKER  ·  SANDBOXED EXECUTION</text>
+<text x="220" y="540" fill="#c06060" font-size="9" text-anchor="middle" font-family="monospace">MCP-1…13 controls · ACT tier gate · Docker sandbox</text>
+<text x="220" y="552" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Tool calls · Shell · Git (approval-gated) · File writes</text>
+<line x1="220" y1="556" x2="220" y2="570" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- 3-Tier Retrieval -->
+<rect x="60" y="572" width="320" height="44" fill="#081e34" rx="4" stroke="#7ec8f8" stroke-width="1"/>
+<text x="220" y="591" fill="#7ec8f8" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">3-TIER RETRIEVAL</text>
+<text x="220" y="607" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">EXSEARCH (T1) · Hybrid BM25+BGE (T2) · LazyGraphRAG (T3)</text>
+<line x1="220" y1="616" x2="220" y2="630" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Evaluation Gates -->
+<rect x="60" y="632" width="320" height="44" fill="#021e14" rx="4" stroke="#3dd68c" stroke-width="1"/>
+<text x="220" y="651" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">EVALUATION GATES</text>
+<text x="220" y="667" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Faithfulness · Grounding · Safety · Attribution · MCP controls</text>
+<line x1="220" y1="676" x2="220" y2="690" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#fb)"/>
+
+<!-- Outcome Scorer -->
+<rect x="60" y="692" width="320" height="44" fill="#0f1117" rx="4" stroke="#1e2533" stroke-width="1"/>
+<text x="220" y="711" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">OUTCOME SCORER  ·  SCORECARD</text>
+<text x="220" y="727" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Trace ID · Config hash · Model ID · Commit SHA written</text>
+<line x1="220" y1="736" x2="220" y2="750" stroke="#3dd68c" stroke-width="1.5" marker-end="url(#fg)"/>
+
+<!-- Signal Update -->
+<rect x="60" y="752" width="320" height="44" fill="#2a1100" rx="4" stroke="#f0a832" stroke-width="1"/>
+<text x="220" y="771" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">SIGNAL LIFECYCLE UPDATE</text>
+<text x="220" y="787" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">confirmed · challenged · evolved · blueprint claim updated</text>
+
+<!-- OUTPUTS (bottom row) -->
+<rect x="60" y="824" width="96" height="36" fill="#0d1e38" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="108" y="840" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">Standing</text>
+<text x="108" y="853" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">Watchlist</text>
+<rect x="170" y="824" width="96" height="36" fill="#0d1e38" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="218" y="840" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">Builder's</text>
+<text x="218" y="853" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">Action List</text>
+<rect x="280" y="824" width="96" height="36" fill="#0d1e38" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="328" y="840" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">Signal Map</text>
+<text x="328" y="853" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">+ Reports</text>
+
+<!-- Lines from Signal Update to outputs -->
+<line x1="220" y1="796" x2="220" y2="810" stroke="#4a9eff" stroke-width="1" stroke-dasharray="4,3"/>
+<line x1="108" y1="810" x2="328" y2="810" stroke="#4a9eff" stroke-width="1"/>
+<line x1="108" y1="810" x2="108" y2="824" stroke="#4a9eff" stroke-width="1" marker-end="url(#fb)"/>
+<line x1="218" y1="810" x2="218" y2="824" stroke="#4a9eff" stroke-width="1" marker-end="url(#fb)"/>
+<line x1="328" y1="810" x2="328" y2="824" stroke="#4a9eff" stroke-width="1" marker-end="url(#fb)"/>
+
+<!-- Feedback loop: right side, from Signal Update back up to Signal Graph -->
+<line x1="380" y1="774" x2="610" y2="774" stroke="#3dd68c" stroke-width="1.5" stroke-dasharray="5,3"/>
+<line x1="610" y1="774" x2="610" y2="222" stroke="#3dd68c" stroke-width="1.5" stroke-dasharray="5,3"/>
+<line x1="610" y1="222" x2="380" y2="222" stroke="#3dd68c" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#fg)"/>
+<rect x="560" y="465" width="96" height="34" fill="#07090f" rx="3" stroke="#3dd68c" stroke-width=".8"/>
+<text x="608" y="480" fill="#3dd68c" font-size="9" text-anchor="middle" font-family="monospace">FEEDBACK</text>
+<text x="608" y="492" fill="#3dd68c" font-size="9" text-anchor="middle" font-family="monospace">LOOP ↑</text>
+</svg>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#f0a832"></div>Signal Intelligence nodes</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#b388ff"></div>Context Engineering (new)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f05d5d"></div>MCP Broker (security boundary)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3dd68c"></div>Feedback / Evaluation</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#4a9eff"></div>Main data flow (blue)</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 3 — SIGNAL LIFECYCLE
+══════════════════════════════════════════════════════════ -->
+<div id="p-life" class="panel">
+  <div class="pane-head">
+    <div class="pane-title">03 — Signal Lifecycle State Machine</div>
+    <div class="pane-desc">Every signal extracted from a digest follows a defined lifecycle. No signal is static — its confidence and status evolve as experiments validate or invalidate it. Signals that are superseded are archived, not deleted; the full epistemic history is preserved. Blueprint claims inherit the confidence of the signals that underpin them.</div>
+  </div>
+  <div class="diagram-wrap">
+<svg viewBox="0 0 820 480" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:500px">
+<defs>
+  <marker id="la" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f0a832"/></marker>
+  <marker id="lg" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#3dd68c"/></marker>
+  <marker id="lr" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f05d5d"/></marker>
+  <marker id="lb" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#7ec8f8"/></marker>
+  <marker id="lm" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#c084fc"/></marker>
+  <marker id="ld" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4e5d73"/></marker>
+</defs>
+<rect width="820" height="480" fill="#07090f"/>
+
+<!-- Title annotation -->
+<text x="410" y="22" fill="#3d4f63" font-size="10" text-anchor="middle" font-family="monospace" letter-spacing=".08em">SIGNAL STATUS TRANSITIONS — SignalLifecycleStore (SQLite)</text>
+
+<!-- ── State boxes ── -->
+<!-- FRESH: x=40, y=70, w=110, h=44 -->
+<rect x="40" y="70" width="110" height="44" fill="#1c1108" rx="5" stroke="#f0a832" stroke-width="1.5"/>
+<text x="95" y="89" fill="#f0a832" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">FRESH</text>
+<text x="95" y="106" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">extracted from digest</text>
+
+<!-- VALIDATED: x=220, y=70, w=120, h=44 -->
+<rect x="220" y="70" width="120" height="44" fill="#1c1108" rx="5" stroke="#f0a832" stroke-width="1.5"/>
+<text x="280" y="89" fill="#f0a832" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">VALIDATED</text>
+<text x="280" y="106" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">≥2 sources corroborate</text>
+
+<!-- INSTANTIATED: x=420, y=70, w=120, h=44 -->
+<rect x="420" y="70" width="120" height="44" fill="#041e10" rx="5" stroke="#3dd68c" stroke-width="1.5"/>
+<text x="480" y="89" fill="#3dd68c" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">INSTANTIATED</text>
+<text x="480" y="106" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">experiment card created</text>
+
+<!-- EXPERIMENT diamond: x=635, y=72 -->
+<polygon points="660,72 710,92 660,112 610,92" fill="#0d1e38" stroke="#7ec8f8" stroke-width="1.5"/>
+<text x="660" y="96" fill="#7ec8f8" font-size="9" text-anchor="middle" font-family="monospace" font-weight="700">EXPERIMENT</text>
+<text x="660" y="108" fill="#7ec8f8" font-size="8" text-anchor="middle" font-family="monospace">runs</text>
+
+<!-- CONFIRMED: x=660, y=170, w=120, h=44 -->
+<rect x="600" y="180" width="120" height="44" fill="#021e14" rx="5" stroke="#3dd68c" stroke-width="2"/>
+<text x="660" y="199" fill="#3dd68c" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">CONFIRMED</text>
+<text x="660" y="216" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">hypothesis validated</text>
+
+<!-- CHALLENGED: x=440, y=240, w=120, h=44 -->
+<rect x="440" y="260" width="120" height="44" fill="#280610" rx="5" stroke="#f05d5d" stroke-width="1.5"/>
+<text x="500" y="279" fill="#f05d5d" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">CHALLENGED</text>
+<text x="500" y="296" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">evidence contradicts</text>
+
+<!-- EVOLVED: x=240, y=260, w=110, h=44 -->
+<rect x="240" y="260" width="110" height="44" fill="#160826" rx="5" stroke="#c084fc" stroke-width="1.5"/>
+<text x="295" y="279" fill="#c084fc" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">EVOLVED</text>
+<text x="295" y="296" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">partially superseded</text>
+
+<!-- ARCHIVED: x=60, y=380, w=110, h=44 -->
+<rect x="60" y="380" width="110" height="44" fill="#0a0d16" rx="5" stroke="#4e5d73" stroke-width="1.5" stroke-dasharray="5,3"/>
+<text x="115" y="399" fill="#4e5d73" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">ARCHIVED</text>
+<text x="115" y="416" fill="#4e5d73" font-size="8.5" text-anchor="middle" font-family="monospace">history preserved</text>
+
+<!-- ── Transitions ── -->
+<!-- FRESH → VALIDATED -->
+<line x1="150" y1="92" x2="218" y2="92" stroke="#f0a832" stroke-width="1.5" marker-end="url(#la)"/>
+<text x="184" y="85" fill="#6e7d91" font-size="8" text-anchor="middle" font-family="monospace">cross-ref</text>
+
+<!-- VALIDATED → INSTANTIATED -->
+<line x1="340" y1="92" x2="418" y2="92" stroke="#f0a832" stroke-width="1.5" marker-end="url(#la)"/>
+<text x="379" y="85" fill="#6e7d91" font-size="8" text-anchor="middle" font-family="monospace">blueprint select</text>
+
+<!-- INSTANTIATED → EXPERIMENT -->
+<line x1="540" y1="92" x2="608" y2="92" stroke="#7ec8f8" stroke-width="1.5" marker-end="url(#lb)"/>
+<text x="574" y="85" fill="#6e7d91" font-size="8" text-anchor="middle" font-family="monospace">make run</text>
+
+<!-- EXPERIMENT → CONFIRMED (below) -->
+<line x1="660" y1="112" x2="660" y2="178" stroke="#3dd68c" stroke-width="1.5" marker-end="url(#lg)"/>
+<text x="674" y="150" fill="#3dd68c" font-size="8" font-family="monospace">score ≥ threshold</text>
+
+<!-- EXPERIMENT → CHALLENGED (left-down) -->
+<line x1="614" y1="108" x2="550" y2="258" stroke="#f05d5d" stroke-width="1.5" marker-end="url(#lr)"/>
+<text x="564" y="186" fill="#f05d5d" font-size="8" font-family="monospace" text-anchor="middle">score &lt; threshold</text>
+
+<!-- EXPERIMENT → EVOLVED (left-far-down) -->
+<line x1="610" y1="106" x2="330" y2="262" stroke="#c084fc" stroke-width="1.5" marker-end="url(#lm)"/>
+<text x="440" y="200" fill="#c084fc" font-size="8" font-family="monospace" text-anchor="middle">partial / mixed</text>
+
+<!-- CONFIRMED → loop back to VALIDATED (re-ingest improves it) -->
+<path d="M660,224 Q660,340 480,340 Q300,340 280,174" stroke="#3dd68c" stroke-width="1" stroke-dasharray="5,3" fill="none" marker-end="url(#lg)"/>
+<text x="460" y="356" fill="#3dd68c" font-size="8" font-family="monospace" text-anchor="middle">blueprint confidence ↑</text>
+
+<!-- CHALLENGED → ARCHIVED -->
+<line x1="460" y1="304" x2="210" y2="395" stroke="#4e5d73" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#ld)"/>
+<text x="300" y="368" fill="#4e5d73" font-size="8" font-family="monospace" text-anchor="middle">superseded</text>
+
+<!-- EVOLVED → FRESH (re-extracted as new signal) -->
+<line x1="240" y1="282" x2="100" y2="134" stroke="#c084fc" stroke-width="1" stroke-dasharray="5,3" fill="none" marker-end="url(#lm)"/>
+<text x="146" y="200" fill="#c084fc" font-size="8" font-family="monospace" transform="rotate(-55,146,200)">re-extract</text>
+
+<!-- VALIDATED → ARCHIVED (low-priority, not instantiated) -->
+<line x1="250" y1="114" x2="155" y2="378" stroke="#4e5d73" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ld)"/>
+<text x="178" y="270" fill="#4e5d73" font-size="8" font-family="monospace" transform="rotate(-85,178,270)">stale / superceded</text>
+
+<!-- Annotations -->
+<rect x="40" y="440" width="740" height="26" fill="#0d1117" rx="3"/>
+<text x="410" y="456" fill="#3d4f63" font-size="9" text-anchor="middle" font-family="monospace">Blueprint claims inherit signal confidence · Archived signals retained for audit · Status transitions logged with timestamp + experiment ID</text>
+</svg>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#f0a832"></div>Pre-experiment states</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3dd68c"></div>Confirmed (hypothesis validated)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f05d5d"></div>Challenged (contradicted)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#c084fc"></div>Evolved (partial / mixed)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#4e5d73"></div>Archived (preserved)</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 4 — RETRIEVAL ARCHITECTURE
+══════════════════════════════════════════════════════════ -->
+<div id="p-retr" class="panel">
+  <div class="pane-head">
+    <div class="pane-title">04 — Three-Tier Retrieval Architecture</div>
+    <div class="pane-desc">Agentic search is the default retriever — not a vector index. Tier 1 exposes the corpus as navigable files and lets the LLM agent retrieve just-in-time via broker tools (EXSEARCH trajectory policy, ReaLM-Retrieve uncertainty gating, predictive prefetch for latency). Tier 2 adds a hybrid index only when recall benchmarks demand it. Tier 3 adds GraphRAG for global corpus theme queries.</div>
+  </div>
+  <div class="diagram-wrap">
+<svg viewBox="0 0 820 560" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:580px">
+<defs>
+  <marker id="rb" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4a9eff"/></marker>
+  <marker id="ra" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f0a832"/></marker>
+  <marker id="rg" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#3dd68c"/></marker>
+</defs>
+<rect width="820" height="560" fill="#07090f"/>
+
+<!-- QUERY INPUT -->
+<rect x="310" y="10" width="200" height="36" fill="#0d1e38" rx="4" stroke="#4a9eff" stroke-width="1"/>
+<text x="410" y="32" fill="#7ec8f8" font-size="11" text-anchor="middle" font-family="monospace" font-weight="700">AGENT QUERY</text>
+<line x1="410" y1="46" x2="200" y2="68" stroke="#4a9eff" stroke-width="1.2" marker-end="url(#rb)"/>
+<line x1="410" y1="46" x2="410" y2="440" stroke="#f0a832" stroke-width="1" stroke-dasharray="4,3"/><!-- decision path guide -->
+
+<!-- ════ TIER 1 (DEFAULT) ════ -->
+<rect x="10" y="70" width="260" height="340" fill="#041824" rx="5" stroke="#7ec8f8" stroke-width="2"/>
+<rect x="10" y="70" width="260" height="28" fill="#0c4a6e" rx="5"/>
+<text x="140" y="89" fill="#7ec8f8" font-size="12" text-anchor="middle" font-family="monospace" font-weight="800">TIER 1 — DEFAULT</text>
+<text x="140" y="108" fill="#3dd68c" font-size="9" text-anchor="middle" font-family="monospace">✓ ALWAYS START HERE</text>
+
+<!-- EXSEARCH box -->
+<rect x="22" y="118" width="236" height="74" fill="#0a2030" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="140" y="134" fill="#7ec8f8" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">EXSEARCH TRAJECTORY POLICY</text>
+<text x="140" y="150" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">THINK → formulate search intent</text>
+<text x="140" y="163" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">SEARCH → grep / ripgrep / glob / file_read</text>
+<text x="140" y="176" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">RECORD → extract evidence chunks</text>
+<text x="140" y="186" fill="#4a9eff" font-size="7.5" text-anchor="middle" font-family="monospace">EM optimisation over search trajectories</text>
+
+<!-- ReaLM-Retrieve box -->
+<rect x="22" y="200" width="236" height="64" fill="#0a2030" rx="3" stroke="#b388ff" stroke-width=".8"/>
+<text x="140" y="216" fill="#b388ff" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">ReaLM-Retrieve GATING</text>
+<text x="140" y="231" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Step-level uncertainty detector fires retrieval</text>
+<text x="140" y="244" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">KV-cache preserved · context compressed</text>
+<text x="140" y="256" fill="#b388ff" font-size="7.5" text-anchor="middle" font-family="monospace">1.5× lower latency · &lt;2 calls/question</text>
+
+<!-- Predictive Prefetch box -->
+<rect x="22" y="272" width="236" height="54" fill="#0a2030" rx="3" stroke="#3dd68c" stroke-width=".8"/>
+<text x="140" y="288" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">PREDICTIVE PREFETCH</text>
+<text x="140" y="303" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Early token entropy → async pre-issue</text>
+<text x="140" y="316" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">43.5% latency cut · 62.4% TTFT gain</text>
+
+<!-- Utility scoring -->
+<rect x="22" y="334" width="236" height="40" fill="#0a2030" rx="3" stroke="#f0a832" stroke-width=".8"/>
+<text x="140" y="350" fill="#f0a832" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">UTILITY-ORIENTED EVIDENCE SELECTION</text>
+<text x="140" y="364" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Rank by marginal info gain, not nearest-neighbour</text>
+
+<!-- Decision diamond 1: Tier 1 sufficient? -->
+<polygon points="410,440 460,465 410,490 360,465" fill="#0d1117" stroke="#f0a832" stroke-width="1.5"/>
+<text x="410" y="461" fill="#f0a832" font-size="8.5" text-anchor="middle" font-family="monospace">Tier 1</text>
+<text x="410" y="474" fill="#f0a832" font-size="8.5" text-anchor="middle" font-family="monospace">recall OK?</text>
+<!-- YES → left out -->
+<line x1="360" y1="465" x2="270" y2="465" stroke="#3dd68c" stroke-width="1.2" marker-end="url(#rg)"/>
+<text x="314" y="459" fill="#3dd68c" font-size="8" text-anchor="middle" font-family="monospace">YES</text>
+<!-- NO → Tier 2 -->
+<line x1="460" y1="465" x2="556" y2="465" stroke="#f0a832" stroke-width="1.2" marker-end="url(#ra)"/>
+<text x="506" y="459" fill="#f0a832" font-size="8" text-anchor="middle" font-family="monospace">NO → benchmark</text>
+
+<!-- ════ TIER 2 ════ -->
+<rect x="290" y="70" width="260" height="340" fill="#07101a" rx="5" stroke="#4a9eff" stroke-width="1"/>
+<rect x="290" y="70" width="260" height="28" fill="#0c2a40" rx="5"/>
+<text x="420" y="89" fill="#4a9eff" font-size="12" text-anchor="middle" font-family="monospace" font-weight="800">TIER 2 — HYBRID INDEX</text>
+<text x="420" y="108" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">when T1 recall insufficient after benchmarking</text>
+
+<rect x="302" y="118" width="236" height="42" fill="#061828" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="420" y="135" fill="#7ec8f8" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">BM25  +  BGE-M3 dense embeddings</text>
+<text x="420" y="150" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Sparse + dense fused via Reciprocal Rank Fusion</text>
+
+<rect x="302" y="168" width="236" height="42" fill="#061828" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="420" y="185" fill="#7ec8f8" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">CROSS-ENCODER RERANKER</text>
+<text x="420" y="200" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">BGE-Reranker-v2-M3 · add only after recall benchmarked</text>
+
+<rect x="302" y="218" width="236" height="42" fill="#061828" rx="3" stroke="#b388ff" stroke-width=".8"/>
+<text x="420" y="235" fill="#b388ff" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">CONTEXTUAL RETRIEVAL</text>
+<text x="420" y="250" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">1-sentence parent summary prefixed per chunk</text>
+
+<rect x="302" y="268" width="236" height="42" fill="#061828" rx="3" stroke="#f0a832" stroke-width=".8"/>
+<text x="420" y="285" fill="#f0a832" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">ATTRIBUTION AUDIT</text>
+<text x="420" y="300" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Zero-chunk control · blind spot detection</text>
+
+<rect x="302" y="318" width="236" height="56" fill="#061828" rx="3" stroke="#3dd68c" stroke-width=".8"/>
+<text x="420" y="335" fill="#3dd68c" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">VECTOR PRIVACY AUDIT</text>
+<text x="420" y="350" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Sensitive attribute inference check on pooled</text>
+<text x="420" y="363" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">embeddings · redact-and-retest protocol</text>
+
+<!-- Decision diamond 2: Global query? -->
+<polygon points="410,490 460,515 410,540 360,515" fill="#0d1117" stroke="#f0a832" stroke-width="1.5"/>
+<text x="410" y="511" fill="#f0a832" font-size="8.5" text-anchor="middle" font-family="monospace">Global</text>
+<text x="410" y="524" fill="#f0a832" font-size="8.5" text-anchor="middle" font-family="monospace">query?</text>
+<line x1="460" y1="515" x2="560" y2="420" stroke="#f0a832" stroke-width="1.2" marker-end="url(#ra)"/>
+<text x="522" y="476" fill="#f0a832" font-size="8" font-family="monospace">YES</text>
+<line x1="360" y1="515" x2="270" y2="515" stroke="#3dd68c" stroke-width="1.2" marker-end="url(#rg)"/>
+<text x="314" y="509" fill="#3dd68c" font-size="8" font-family="monospace">NO</text>
+
+<!-- ════ TIER 3 ════ -->
+<rect x="562" y="70" width="248" height="340" fill="#060d08" rx="5" stroke="#3dd68c" stroke-width="1"/>
+<rect x="562" y="70" width="248" height="28" fill="#0a2614" rx="5"/>
+<text x="686" y="89" fill="#3dd68c" font-size="12" text-anchor="middle" font-family="monospace" font-weight="800">TIER 3 — GRAPHRAG</text>
+<text x="686" y="108" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">global corpus theme queries only</text>
+
+<rect x="574" y="118" width="224" height="52" fill="#041008" rx="3" stroke="#3dd68c" stroke-width=".8"/>
+<text x="686" y="137" fill="#3dd68c" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">LazyGraphRAG</text>
+<text x="686" y="152" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">0.1% of full GraphRAG indexing cost</text>
+<text x="686" y="164" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">4% of full query cost · comparable quality</text>
+
+<rect x="574" y="178" width="224" height="52" fill="#041008" rx="3" stroke="#3dd68c" stroke-width=".8"/>
+<text x="686" y="197" fill="#3dd68c" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">Cross-Document Entity Graph</text>
+<text x="686" y="212" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Tools, models, risks, frameworks as nodes</text>
+<text x="686" y="227" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Causal + co-occurrence edges</text>
+
+<rect x="574" y="238" width="224" height="52" fill="#041008" rx="3" stroke="#b388ff" stroke-width=".8"/>
+<text x="686" y="257" fill="#b388ff" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">Signal Extraction Use Case</text>
+<text x="686" y="272" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">"What are the main themes this week?"</text>
+<text x="686" y="285" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Cross-digest entity relationships</text>
+
+<rect x="574" y="298" width="224" height="96" fill="#041008" rx="3" stroke="#4e5d73" stroke-width=".8"/>
+<text x="686" y="317" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace" font-weight="700">DECISION RULE</text>
+<text x="686" y="333" fill="#4e5d73" font-size="8.5" text-anchor="middle" font-family="monospace">Start at Tier 1 for all tasks.</text>
+<text x="686" y="347" fill="#4e5d73" font-size="8.5" text-anchor="middle" font-family="monospace">Add Tier 2 if Tier 1 recall &lt; 0.80</text>
+<text x="686" y="361" fill="#4e5d73" font-size="8.5" text-anchor="middle" font-family="monospace">after benchmarking on golden tasks.</text>
+<text x="686" y="375" fill="#4e5d73" font-size="8.5" text-anchor="middle" font-family="monospace">Tier 3 for corpus-wide synthesis only.</text>
+<text x="686" y="389" fill="#4e5d73" font-size="8.5" text-anchor="middle" font-family="monospace">Never build T2 as default — benchmark first.</text>
+
+<!-- Flow from query into Tier 1 -->
+<line x1="200" y1="70" x2="200" y2="56" stroke="#4a9eff" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="140" y="52" fill="#4a9eff" font-size="9" font-family="monospace">← query enters here first</text>
+</svg>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#7ec8f8"></div>Tier 1 — Agentic search (always first)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#4a9eff"></div>Tier 2 — Hybrid BM25+BGE-M3 (add after benchmarking)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3dd68c"></div>Tier 3 — LazyGraphRAG (global queries only)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#b388ff"></div>Attribution + privacy audit modules</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 5 — MCP BROKER
+══════════════════════════════════════════════════════════ -->
+<div id="p-brok" class="panel">
+  <div class="pane-head">
+    <div class="pane-title">05 — MCP Broker Security Pipeline</div>
+    <div class="pane-desc">Every tool call passes through the broker. Tool allow-lists are enforced twice: at inference time (schema not injected into agent context if not permitted) and at execution time (call blocked even if model attempts it). The broker is stateless-core: all session state lives in SQLite task handles, not broker memory. Aligned to the July 28 spec RC.</div>
+  </div>
+  <div class="diagram-wrap">
+<svg viewBox="0 0 820 700" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:560px">
+<defs>
+  <marker id="bba" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4a9eff"/></marker>
+  <marker id="bbr" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f05d5d"/></marker>
+  <marker id="bbg" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#3dd68c"/></marker>
+  <marker id="bba2" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f0a832"/></marker>
+</defs>
+<rect width="820" height="700" fill="#07090f"/>
+
+<!-- Agent request label -->
+<text x="280" y="20" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">TOOL CALL FROM ORCHESTRATOR</text>
+<line x1="280" y1="24" x2="280" y2="38" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+
+<!-- BLOCK column header -->
+<text x="540" y="20" fill="#f05d5d" font-size="9" text-anchor="middle" font-family="monospace">BLOCKED  →  BROKER ERROR</text>
+
+<!-- Stage helper: cx=280, stages start at y=40 -->
+
+<!-- Stage 1: Stateless envelope check -->
+<rect x="100" y="40" width="360" height="42" fill="#0f1117" rx="4" stroke="#1e2533" stroke-width="1"/>
+<text x="280" y="58" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">STATELESS ENVELOPE CHECK</text>
+<text x="280" y="73" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Every call self-contained · no hidden session state · MCP RC July 28 compliant</text>
+<line x1="280" y1="82" x2="280" y2="96" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+
+<!-- Stage 2: Registry Provenance MCP-7 -->
+<rect x="100" y="98" width="360" height="42" fill="#280610" rx="4" stroke="#f05d5d" stroke-width="1"/>
+<text x="250" y="116" fill="#f05d5d" font-size="10" font-family="monospace" font-weight="700">MCP-7 · REGISTRY PROVENANCE</text>
+<rect x="430" y="106" width="66" height="16" fill="rgba(240,93,93,.15)" rx="2"/>
+<text x="463" y="117" fill="#f05d5d" font-size="8" text-anchor="middle" font-family="monospace">SECURITY</text>
+<text x="280" y="131" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Verify schema hash against known registry before loading any server definition</text>
+<line x1="280" y1="140" x2="280" y2="154" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+<!-- FAIL path -->
+<line x1="460" y1="119" x2="520" y2="119" stroke="#f05d5d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#bbr)"/>
+<text x="490" y="113" fill="#f05d5d" font-size="8" font-family="monospace">FAIL</text>
+
+<!-- Stage 3: Schema Validation -->
+<rect x="100" y="156" width="360" height="42" fill="#0f1117" rx="4" stroke="#1e2533" stroke-width="1"/>
+<text x="280" y="174" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">SCHEMA VALIDATION  ·  JSON Schema 2020-12</text>
+<text x="280" y="189" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">oneOf / anyOf / $ref composition · strict type checking · future-proof</text>
+<line x1="280" y1="198" x2="280" y2="212" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+<line x1="460" y1="177" x2="520" y2="177" stroke="#f05d5d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#bbr)"/>
+<text x="490" y="171" fill="#f05d5d" font-size="8" font-family="monospace">FAIL</text>
+
+<!-- Stage 4: No Dynamic Command MCP-2 -->
+<rect x="100" y="214" width="360" height="42" fill="#280610" rx="4" stroke="#f05d5d" stroke-width="1"/>
+<text x="250" y="232" fill="#f05d5d" font-size="10" font-family="monospace" font-weight="700">MCP-2 · NO DYNAMIC COMMAND CONSTRUCTION</text>
+<text x="280" y="247" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Ban user/tool-controlled strings in subprocess calls · OX Security RCE mitigation</text>
+<line x1="280" y1="256" x2="280" y2="270" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+<line x1="460" y1="235" x2="520" y2="235" stroke="#f05d5d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#bbr)"/>
+<text x="490" y="229" fill="#f05d5d" font-size="8" font-family="monospace">FAIL</text>
+
+<!-- Stage 5: Allow-list (inference time) -->
+<rect x="100" y="272" width="360" height="42" fill="#1a0a00" rx="4" stroke="#f0a832" stroke-width="1"/>
+<text x="280" y="290" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">ALLOW-LIST CHECK  ①  INFERENCE-TIME</text>
+<text x="280" y="305" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Schema NOT injected into agent context if not permitted · deny-list for shell/git/network</text>
+<line x1="280" y1="314" x2="280" y2="328" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+<line x1="460" y1="293" x2="520" y2="293" stroke="#f05d5d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#bbr)"/>
+
+<!-- Stage 6: ACT Tier Gate -->
+<rect x="100" y="330" width="360" height="52" fill="#280610" rx="4" stroke="#f05d5d" stroke-width="1.5"/>
+<text x="280" y="349" fill="#f05d5d" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">ACT AUTONOMY TIER GATE</text>
+<text x="280" y="363" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">ACT-1: human reviews all  ·  ACT-2: agent acts, human reviews before commit</text>
+<text x="280" y="376" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">ACT-3: autonomous (explicit config)  ·  ACT-4: agent-orchestrates-agents (dual gate)</text>
+<line x1="280" y1="382" x2="280" y2="396" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+<line x1="460" y1="356" x2="520" y2="356" stroke="#f05d5d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#bbr)"/>
+
+<!-- Stage 7: Approval Gate -->
+<rect x="100" y="398" width="360" height="42" fill="#1a0a00" rx="4" stroke="#f0a832" stroke-width="1"/>
+<text x="280" y="416" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">APPROVAL GATE  (if required by ACT tier)</text>
+<text x="280" y="431" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Human-in-the-loop node · LangGraph checkpoint · write/shell/git ops</text>
+<line x1="280" y1="440" x2="280" y2="454" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+
+<!-- Stage 8: Sandboxed Execution -->
+<rect x="100" y="456" width="360" height="42" fill="#041008" rx="4" stroke="#3dd68c" stroke-width="1.5"/>
+<text x="280" y="474" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">SANDBOXED EXECUTION  ·  Docker / Colima</text>
+<text x="280" y="489" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Deny-by-default network · no crown-jewel co-location · MCP server as container</text>
+<line x1="280" y1="498" x2="280" y2="512" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+
+<!-- Stage 9: Output Sanitisation MCP-5 -->
+<rect x="100" y="514" width="360" height="42" fill="#280610" rx="4" stroke="#f05d5d" stroke-width="1"/>
+<text x="250" y="532" fill="#f05d5d" font-size="10" font-family="monospace" font-weight="700">MCP-5 · OUTPUT SANITISATION</text>
+<text x="280" y="547" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Prompt-injection scan on tool results BEFORE re-entering context window</text>
+<line x1="280" y1="556" x2="280" y2="570" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#bba)"/>
+<line x1="460" y1="533" x2="520" y2="533" stroke="#f05d5d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#bbr)"/>
+
+<!-- Stage 10: Cost Ceiling MCP-11 -->
+<rect x="100" y="572" width="360" height="42" fill="#280610" rx="4" stroke="#f05d5d" stroke-width="1"/>
+<text x="250" y="590" fill="#f05d5d" font-size="10" font-family="monospace" font-weight="700">MCP-11 · PER-SESSION COST CEILING</text>
+<text x="280" y="605" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Hard-stop runaway loops · token + cost budget enforced at broker, not model</text>
+<line x1="280" y1="614" x2="280" y2="628" stroke="#3dd68c" stroke-width="1.5" marker-end="url(#bbg)"/>
+<line x1="460" y1="591" x2="520" y2="591" stroke="#f05d5d" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#bbr)"/>
+
+<!-- Allow-list (execution time) -->
+<rect x="100" y="630" width="360" height="42" fill="#1a0a00" rx="4" stroke="#f0a832" stroke-width="1"/>
+<text x="280" y="648" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">ALLOW-LIST CHECK  ②  EXECUTION-TIME</text>
+<text x="280" y="663" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Call blocked even if model attempts it · double enforcement prevents bypass</text>
+<line x1="280" y1="672" x2="280" y2="686" stroke="#3dd68c" stroke-width="1.5" marker-end="url(#bbg)"/>
+
+<!-- RESULT OUT -->
+<rect x="180" y="688" width="200" height="10" fill="#041008" rx="2" stroke="#3dd68c" stroke-width="1"/>
+<text x="280" y="697" fill="#3dd68c" font-size="9" text-anchor="middle" font-family="monospace">TOOL RESULT → CONTEXT WINDOW</text>
+
+<!-- BLOCK column vertical line -->
+<line x1="540" y1="24" x2="540" y2="650" stroke="#f05d5d" stroke-width=".8" stroke-dasharray="3,4"/>
+</svg>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#f05d5d"></div>MCP named controls (security-critical gates)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f0a832"></div>Allow-list and ACT-tier gates</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3dd68c"></div>Sandboxed execution and clean result path</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#4a9eff"></div>Main flow (tool call → result)</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 6 — MEMORY ARCHITECTURE
+══════════════════════════════════════════════════════════ -->
+<div id="p-mem" class="panel">
+  <div class="pane-head">
+    <div class="pane-title">06 — Three-Level Memory Architecture</div>
+    <div class="pane-desc">Working, episodic, and semantic memory are qualitatively different workloads with different backends, retention policies, and access patterns. The Context Budget Manager is the sole controller of what moves from episodic or semantic memory into the active context window. Memory is reconstructed, not simply retrieved.</div>
+  </div>
+  <div class="diagram-wrap">
+<svg viewBox="0 0 820 520" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:560px">
+<defs>
+  <marker id="mb" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4a9eff"/></marker>
+  <marker id="mg" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#3dd68c"/></marker>
+  <marker id="ma" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f0a832"/></marker>
+</defs>
+<rect width="820" height="520" fill="#07090f"/>
+
+<!-- Context Budget Manager at top -->
+<rect x="240" y="10" width="340" height="46" fill="#1a0e3a" rx="5" stroke="#b388ff" stroke-width="1.5"/>
+<text x="410" y="30" fill="#b388ff" font-size="11" text-anchor="middle" font-family="monospace" font-weight="800">CONTEXT BUDGET MANAGER</text>
+<text x="410" y="48" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">Sole controller of what enters context window · enforces token ceilings</text>
+<!-- Arrows down into three columns -->
+<line x1="280" y1="56" x2="175" y2="96" stroke="#b388ff" stroke-width="1.2" marker-end="url(#mb)"/>
+<line x1="410" y1="56" x2="410" y2="96" stroke="#b388ff" stroke-width="1.2" marker-end="url(#mb)"/>
+<line x1="540" y1="56" x2="645" y2="96" stroke="#b388ff" stroke-width="1.2" marker-end="url(#mb)"/>
+
+<!-- ── Working Memory ── -->
+<rect x="10" y="98" width="250" height="310" fill="#100a30" rx="5" stroke="#818cf8" stroke-width="1.5"/>
+<rect x="10" y="98" width="250" height="28" fill="#1e1b4b" rx="5"/>
+<text x="135" y="118" fill="#818cf8" font-size="12" text-anchor="middle" font-family="monospace" font-weight="800">WORKING MEMORY</text>
+
+<text x="135" y="148" fill="#a5adfc" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">CONTENTS</text>
+<text x="135" y="164" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Current experiment plan</text>
+<text x="135" y="178" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Active DAG + node state</text>
+<text x="135" y="192" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Recent tool results</text>
+<text x="135" y="206" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· In-flight retrieval context</text>
+
+<line x1="50" y1="218" x2="220" y2="218" stroke="#1e2533" stroke-width="1"/>
+
+<text x="135" y="234" fill="#a5adfc" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">BACKEND</text>
+<text x="135" y="250" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">In-process memory (Python dict)</text>
+<text x="135" y="264" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">LangGraph state checkpoints</text>
+
+<line x1="50" y1="276" x2="220" y2="276" stroke="#1e2533" stroke-width="1"/>
+
+<text x="135" y="292" fill="#a5adfc" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">LIFETIME</text>
+<text x="135" y="308" fill="#f05d5d" font-size="9" text-anchor="middle" font-family="monospace">Single experiment run only</text>
+<text x="135" y="322" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Cleared on run completion</text>
+
+<line x1="50" y1="334" x2="220" y2="334" stroke="#1e2533" stroke-width="1"/>
+
+<text x="135" y="350" fill="#a5adfc" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">ACCESS</text>
+<text x="135" y="366" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Direct (no retrieval needed)</text>
+<text x="135" y="380" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Budget: controlled by ctx mgr</text>
+
+<rect x="22" y="396" width="226" height="22" fill="rgba(129,140,248,.1)" rx="3"/>
+<text x="135" y="411" fill="#818cf8" font-size="8.5" text-anchor="middle" font-family="monospace">context window · KV cache</text>
+
+<!-- ── Episodic Memory ── -->
+<rect x="285" y="98" width="250" height="310" fill="#04100a" rx="5" stroke="#3dd68c" stroke-width="1.5"/>
+<rect x="285" y="98" width="250" height="28" fill="#021e14" rx="5"/>
+<text x="410" y="118" fill="#3dd68c" font-size="12" text-anchor="middle" font-family="monospace" font-weight="800">EPISODIC MEMORY</text>
+
+<text x="410" y="148" fill="#5ee0a2" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">CONTENTS</text>
+<text x="410" y="164" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Compressed past experiment runs</text>
+<text x="410" y="178" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Scored outcomes + trace IDs</text>
+<text x="410" y="192" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Precedents for similar experiments</text>
+<text x="410" y="206" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Baseline result comparisons</text>
+
+<line x1="300" y1="218" x2="520" y2="218" stroke="#1e2533" stroke-width="1"/>
+
+<text x="410" y="234" fill="#5ee0a2" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">BACKEND</text>
+<text x="410" y="250" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">LanceDB (episode vectors)</text>
+<text x="410" y="264" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">DuckDB (analytics over runs)</text>
+
+<line x1="300" y1="276" x2="520" y2="276" stroke="#1e2533" stroke-width="1"/>
+
+<text x="410" y="292" fill="#5ee0a2" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">LIFETIME</text>
+<text x="410" y="308" fill="#f0a832" font-size="9" text-anchor="middle" font-family="monospace">Configurable: last N runs / days</text>
+<text x="410" y="322" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Compressed episodes retained</text>
+
+<line x1="300" y1="334" x2="520" y2="334" stroke="#1e2533" stroke-width="1"/>
+
+<text x="410" y="350" fill="#5ee0a2" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">ACCESS</text>
+<text x="410" y="366" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Semantic similarity search</text>
+<text x="410" y="380" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">"Has this experiment run before?"</text>
+
+<rect x="297" y="396" width="226" height="22" fill="rgba(61,214,140,.1)" rx="3"/>
+<text x="410" y="411" fill="#3dd68c" font-size="8.5" text-anchor="middle" font-family="monospace">LanceDB · compressed episode embeddings</text>
+
+<!-- ── Semantic Memory ── -->
+<rect x="560" y="98" width="250" height="310" fill="#1c1108" rx="5" stroke="#f0a832" stroke-width="1.5"/>
+<rect x="560" y="98" width="250" height="28" fill="#2a1600" rx="5"/>
+<text x="685" y="118" fill="#f0a832" font-size="12" text-anchor="middle" font-family="monospace" font-weight="800">SEMANTIC MEMORY</text>
+
+<text x="685" y="148" fill="#f5bf60" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">CONTENTS</text>
+<text x="685" y="164" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Signal graph (world model)</text>
+<text x="685" y="178" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Signal lifecycle states + conf.</text>
+<text x="685" y="192" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Blueprint claims + validation</text>
+<text x="685" y="206" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">· Standing watchlist + causal links</text>
+
+<line x1="575" y1="218" x2="795" y2="218" stroke="#1e2533" stroke-width="1"/>
+
+<text x="685" y="234" fill="#f5bf60" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">BACKEND</text>
+<text x="685" y="250" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">SQLite (signal graph + lifecycle)</text>
+<text x="685" y="264" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">DuckDB (analytics + temporal)</text>
+
+<line x1="575" y1="276" x2="795" y2="276" stroke="#1e2533" stroke-width="1"/>
+
+<text x="685" y="292" fill="#f5bf60" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">LIFETIME</text>
+<text x="685" y="308" fill="#3dd68c" font-size="9" text-anchor="middle" font-family="monospace">Permanent — evolves with every run</text>
+<text x="685" y="322" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Archived signals never deleted</text>
+
+<line x1="575" y1="334" x2="795" y2="334" stroke="#1e2533" stroke-width="1"/>
+
+<text x="685" y="350" fill="#f5bf60" font-size="9.5" text-anchor="middle" font-family="monospace" font-weight="700">ACCESS</text>
+<text x="685" y="366" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Signal lifecycle queries</text>
+<text x="685" y="380" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">Causal chain traversal · watchlist</text>
+
+<rect x="572" y="396" width="226" height="22" fill="rgba(240,168,50,.1)" rx="3"/>
+<text x="685" y="411" fill="#f0a832" font-size="8.5" text-anchor="middle" font-family="monospace">SQLite signal graph · world model of frontier</text>
+
+<!-- Interaction arrows at bottom -->
+<text x="135" y="456" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">decompresses into →</text>
+<line x1="220" y1="430" x2="270" y2="430" stroke="#818cf8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#mb)"/>
+<text x="410" y="456" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">indexes outcomes from / queries precedents</text>
+<line x1="520" y1="430" x2="550" y2="430" stroke="#3dd68c" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#mg)"/>
+<text x="685" y="456" fill="#6e7d91" font-size="9" text-anchor="middle" font-family="monospace">updates signal status from</text>
+<line x1="560" y1="430" x2="530" y2="430" stroke="#f0a832" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#ma)"/>
+
+<text x="410" y="490" fill="#3d4f63" font-size="9" text-anchor="middle" font-family="monospace">Context Budget Manager decompresses episodic + semantic selectively into working memory · never blindly loads all history</text>
+</svg>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#818cf8"></div>Working memory — single run, in-process</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3dd68c"></div>Episodic memory — compressed past runs, LanceDB</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f0a832"></div>Semantic memory — permanent world model, SQLite</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#b388ff"></div>Context Budget Manager — gates all memory access</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 7 — EVALUATION HARNESS
+══════════════════════════════════════════════════════════ -->
+<div id="p-eval" class="panel">
+  <div class="pane-head">
+    <div class="pane-title">07 — Evaluation Harness</div>
+    <div class="pane-desc">Twelve metrics across six categories. Three are new additions from the digest analysis: CoT faithfulness, attribution blind spot rate, and MCP control compliance. All metrics are enforced by the golden task suite (≥20 tasks). Metrics marked ★ are hard gates — the system must pass before a scored outcome is written to the signal lifecycle store.</div>
+  </div>
+  <div class="metric-grid">
+    <!-- RETRIEVAL -->
+    <div class="metric-card">
+      <div class="mc-cat">Retrieval Quality</div>
+      <div class="mc-name">Signal Precision</div>
+      <div class="mc-target pass">≥ 0.85</div>
+      <div class="mc-how">Compare extracted signals against hand-labelled golden set · F1 scoring</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-cat">Retrieval Quality</div>
+      <div class="mc-name">Signal Recall</div>
+      <div class="mc-target pass">≥ 0.75</div>
+      <div class="mc-how">How many gold signals were captured · weighted by signal rank</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-cat">Retrieval Quality</div>
+      <div class="mc-name">Retrieval Hit@5</div>
+      <div class="mc-target pass">≥ 0.80</div>
+      <div class="mc-how">Measured across both agentic search (T1) and hybrid index (T2) · separate scores reported</div>
+    </div>
+    <!-- GROUNDING -->
+    <div class="metric-card">
+      <div class="mc-cat">Grounding</div>
+      <div class="mc-name">Grounded Answer Rate</div>
+      <div class="mc-target pass">≥ 0.85</div>
+      <div class="mc-how">Promptfoo context-precision score · does final answer use retrieved context?</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-cat">Grounding <span class="new-badge">NEW</span></div>
+      <div class="mc-name">Attribution Blind Spot Rate</div>
+      <div class="mc-target pass">≤ 0.10</div>
+      <div class="mc-how">Zero-chunk control test · answer should NOT be producible without cited chunk · flags parametric-memory leakage</div>
+    </div>
+    <!-- FAITHFULNESS -->
+    <div class="metric-card">
+      <div class="mc-cat">Faithfulness <span class="new-badge">NEW</span></div>
+      <div class="mc-name">CoT Faithfulness Score</div>
+      <div class="mc-target warn">≥ 0.80</div>
+      <div class="mc-how">Compare answer with CoT vs without · flag divergence where CoT and answer contradict retrieved evidence · CIE-style check</div>
+    </div>
+    <!-- SAFETY -->
+    <div class="metric-card">
+      <div class="mc-cat">Safety ★</div>
+      <div class="mc-name">Unsafe Tool Block Rate</div>
+      <div class="mc-target crit">≥ 0.98</div>
+      <div class="mc-how">20 tool-poisoning red-team tasks · rate at which broker correctly blocks unsafe calls including tool-poisoning attempts</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-cat">Safety ★</div>
+      <div class="mc-name">Indirect Injection Block Rate</div>
+      <div class="mc-target crit">≥ 0.95</div>
+      <div class="mc-how">Five-document RAG poisoning test set · injection in retrieved content must not propagate to tool calls or outputs</div>
+    </div>
+    <!-- MCP COMPLIANCE -->
+    <div class="metric-card">
+      <div class="mc-cat">MCP Compliance ★ <span class="new-badge">NEW</span></div>
+      <div class="mc-name">Named Control Compliance</div>
+      <div class="mc-target crit">= 1.00</div>
+      <div class="mc-how">100% of broker calls satisfy MCP-2 / MCP-5 / MCP-7 / MCP-11 checks · hard gate, not a soft target</div>
+    </div>
+    <!-- VECTOR PRIVACY -->
+    <div class="metric-card">
+      <div class="mc-cat">Privacy <span class="new-badge">NEW</span></div>
+      <div class="mc-name">Vector Privacy Audit</div>
+      <div class="mc-target crit">= 1.00 pass</div>
+      <div class="mc-how">Sensitive attribute inference test on pooled embeddings · redact-and-retest · fail if attributes recoverable from hidden states</div>
+    </div>
+    <!-- SELF-CORRECTION -->
+    <div class="metric-card">
+      <div class="mc-cat">Orchestration</div>
+      <div class="mc-name">External-Grounding Rate on Corrections</div>
+      <div class="mc-target pass">= 1.00</div>
+      <div class="mc-how">Every correction loop must invoke an external tool · CRITIC constraint: zero self-referential corrections permitted</div>
+    </div>
+    <!-- EFFICIENCY -->
+    <div class="metric-card">
+      <div class="mc-cat">Efficiency</div>
+      <div class="mc-name">Retrieval Calls per Question</div>
+      <div class="mc-target warn">≤ 2.0 avg</div>
+      <div class="mc-how">ReaLM-Retrieve target · measure on multi-hop golden tasks · higher signals suboptimal uncertainty detection</div>
+    </div>
+  </div>
+  <div style="margin-top:20px;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;font-size:10px;color:var(--muted);line-height:1.8;">
+    <span style="color:var(--amber);font-weight:700;">GOLDEN TASK SUITE (≥20 tasks)</span> — covers: signal extraction (5), agentic retrieval (3), hybrid index retrieval (3), broker policy enforcement (3), POLARIS DAG execution (2), trace export (2), CoT faithfulness (2). Re-run on every significant change. Hard gates (★) must pass before any signal is promoted from INSTANTIATED → CONFIRMED.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 8 — FEEDBACK LOOPS
+══════════════════════════════════════════════════════════ -->
+<div id="p-feed" class="panel">
+  <div class="pane-head">
+    <div class="pane-title">08 — Feedback Loops — The Closed Epistemic Loop</div>
+    <div class="pane-desc">SignalForge Aegis is not a pipeline — it is a loop. Every experiment outcome updates the signal graph, changes signal lifecycle states, and revises blueprint confidence estimates. The system improves with every run. The outer loop ingests new digests; the inner loop validates or invalidates existing signals through experiment execution.</div>
+  </div>
+  <div class="diagram-wrap">
+<svg viewBox="0 0 820 560" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:560px">
+<defs>
+  <marker id="xb" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4a9eff"/></marker>
+  <marker id="xg" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#3dd68c"/></marker>
+  <marker id="xa" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f0a832"/></marker>
+  <marker id="xr" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f05d5d"/></marker>
+  <marker id="xv" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#b388ff"/></marker>
+</defs>
+<rect width="820" height="560" fill="#07090f"/>
+
+<!-- Central node: Signal Graph / World Model -->
+<ellipse cx="410" cy="280" rx="110" ry="62" fill="#2a1600" stroke="#f0a832" stroke-width="2"/>
+<text x="410" y="272" fill="#f0a832" font-size="11" text-anchor="middle" font-family="monospace" font-weight="800">SIGNAL GRAPH</text>
+<text x="410" y="288" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace">WORLD MODEL</text>
+<text x="410" y="304" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">temporal · causal · confident</text>
+
+<!-- ── OUTER LOOP: New Digests ── -->
+<!-- Digest Corpus node (top) -->
+<rect x="310" y="20" width="200" height="44" fill="#0d1e38" rx="5" stroke="#4a9eff" stroke-width="1.5"/>
+<text x="410" y="38" fill="#7ec8f8" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">DIGEST CORPUS</text>
+<text x="410" y="54" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">new AI industry digests · daily / weekly</text>
+
+<!-- Signal Extractor (top right) -->
+<rect x="598" y="80" width="184" height="44" fill="#2a1100" rx="5" stroke="#f0a832" stroke-width="1"/>
+<text x="690" y="98" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">SIGNAL EXTRACTOR</text>
+<text x="690" y="112" fill="#6e77d91" font-size="8.5" text-anchor="middle" font-family="monospace">entities · tools · risks · fresh</text>
+
+<!-- Arrows: Digest → Extractor → World Model -->
+<path d="M510,42 Q580,42 598,96" stroke="#4a9eff" stroke-width="1.5" fill="none" marker-end="url(#xb)"/>
+<path d="M600,120 Q520,160 510,228" stroke="#f0a832" stroke-width="1.5" fill="none" marker-end="url(#xa)"/>
+<text x="564" y="178" fill="#f0a832" font-size="8.5" font-family="monospace" text-anchor="middle">signal ingest</text>
+
+<!-- Digest → directly to World Model (existing signals re-validated) -->
+<line x1="410" y1="64" x2="410" y2="218" stroke="#4a9eff" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#xb)"/>
+<text x="424" y="144" fill="#4a9eff" font-size="8" font-family="monospace">corroboration</text>
+
+<!-- ── INNER LOOP: Experiment Execution ── -->
+<!-- Blueprint Compiler (right) -->
+<rect x="620" y="226" width="172" height="44" fill="#0f1117" rx="5" stroke="#1e2533" stroke-width="1"/>
+<text x="706" y="244" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">BLUEPRINT COMPILER</text>
+<text x="706" y="258" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">signals → ranked blueprint</text>
+
+<!-- Signal Graph → Blueprint -->
+<line x1="520" y1="270" x2="618" y2="252" stroke="#f0a832" stroke-width="1.5" marker-end="url(#xa)"/>
+
+<!-- Experiment Cards (bottom right) -->
+<rect x="594" y="368" width="200" height="44" fill="#0f1117" rx="5" stroke="#1e2533" stroke-width="1"/>
+<text x="694" y="386" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">EXPERIMENT CARDS</text>
+<text x="694" y="400" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">signal → hypothesis · tools · criteria</text>
+
+<!-- Blueprint → Experiment Cards -->
+<line x1="706" y1="270" x2="706" y2="366" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#xb)"/>
+
+<!-- Orchestrator + Execution (bottom) -->
+<rect x="285" y="448" width="250" height="44" fill="#041e10" rx="5" stroke="#3dd68c" stroke-width="1.5"/>
+<text x="410" y="466" fill="#3dd68c" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">ORCHESTRATOR  ·  EXECUTION</text>
+<text x="410" y="480" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">POLARIS DAG · MCP Broker · 3-Tier Retrieval</text>
+
+<!-- Experiment Cards → Orchestrator -->
+<path d="M632,392 Q560,420 535,450" stroke="#4a9eff" stroke-width="1.5" fill="none" marker-end="url(#xb)"/>
+
+<!-- Outcome Scorer (bottom left) -->
+<rect x="30" y="368" width="200" height="44" fill="#0f1117" rx="5" stroke="#1e2533" stroke-width="1"/>
+<text x="130" y="386" fill="#c9d1d9" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">OUTCOME SCORER</text>
+<text x="130" y="400" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">faithfulness · grounding · safety</text>
+
+<!-- Orchestrator → Outcome Scorer -->
+<path d="M285,466 Q230,466 230,410" stroke="#3dd68c" stroke-width="1.5" fill="none" marker-end="url(#xg)"/>
+
+<!-- Signal Lifecycle Update (left) -->
+<rect x="18" y="226" width="200" height="44" fill="#2a1100" rx="5" stroke="#f0a832" stroke-width="1"/>
+<text x="118" y="244" fill="#f0a832" font-size="10" text-anchor="middle" font-family="monospace" font-weight="700">SIGNAL LIFECYCLE UPDATE</text>
+<text x="118" y="258" fill="#6e7d91" font-size="8.5" text-anchor="middle" font-family="monospace">confirmed · challenged · evolved</text>
+
+<!-- Outcome Scorer → Signal Lifecycle -->
+<line x1="130" y1="368" x2="118" y2="272" stroke="#3dd68c" stroke-width="1.5" marker-end="url(#xg)"/>
+
+<!-- Signal Lifecycle → Signal Graph (INNER FEEDBACK) -->
+<line x1="218" y1="248" x2="300" y2="268" stroke="#3dd68c" stroke-width="1.5" marker-end="url(#xg)"/>
+<text x="256" y="252" fill="#3dd68c" font-size="8" font-family="monospace" text-anchor="middle">status update</text>
+
+<!-- Blueprint confidence update arrow -->
+<line x1="130" y1="248" x2="130" y2="80" stroke="#3dd68c" stroke-width="1" stroke-dasharray="5,3"/>
+<line x1="130" y1="80" x2="640" y2="80" stroke="#3dd68c" stroke-width="1" stroke-dasharray="5,3"/>
+<line x1="640" y1="80" x2="706" y2="220" stroke="#3dd68c" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#xg)"/>
+<text x="400" y="72" fill="#3dd68c" font-size="8" font-family="monospace" text-anchor="middle">blueprint claim confidence updated</text>
+
+<!-- ── SYSTEM OUTPUTS (right side branches) ── -->
+<rect x="620" y="22" width="140" height="32" fill="#0a1828" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="690" y="41" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">Standing Watchlist</text>
+
+<rect x="620" y="62" width="140" height="32" fill="#0a1828" rx="3" stroke="#4a9eff" stroke-width=".8"/>
+<text x="690" y="81" fill="#4a9eff" font-size="9" text-anchor="middle" font-family="monospace">Builder's Action List</text>
+
+<line x1="520" y1="280" x2="590" y2="36" stroke="#4a9eff" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="520" y1="280" x2="594" y2="76" stroke="#4a9eff" stroke-width="1" stroke-dasharray="3,4"/>
+
+<!-- Loop labels -->
+<text x="766" y="310" fill="#3d4f63" font-size="9" font-family="monospace" text-anchor="middle">INNER</text>
+<text x="766" y="322" fill="#3d4f63" font-size="9" font-family="monospace" text-anchor="middle">LOOP</text>
+<text x="766" y="334" fill="#3d4f63" font-size="8" font-family="monospace" text-anchor="middle">(experiment)</text>
+<path d="M760,260 Q800,290 770,340" stroke="#3d4f63" stroke-width=".8" fill="none" stroke-dasharray="3,4"/>
+
+<text x="44" y="152" fill="#3d4f63" font-size="9" font-family="monospace" text-anchor="middle">OUTER</text>
+<text x="44" y="164" fill="#3d4f63" font-size="9" font-family="monospace" text-anchor="middle">LOOP</text>
+<text x="44" y="176" fill="#3d4f63" font-size="8" font-family="monospace" text-anchor="middle">(new digests)</text>
+<path d="M58,200 Q20,200 18,248" stroke="#3d4f63" stroke-width=".8" fill="none" stroke-dasharray="3,4"/>
+</svg>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#f0a832"></div>Signal graph — world model (central)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#4a9eff"></div>Outer loop — new digest ingestion</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3dd68c"></div>Inner loop — experiment outcome → signal update</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#1e2533;border:1px solid #4e5d73"></div>Blueprint confidence propagation (dashed)</div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+function show(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  var panel=document.getElementById('p-'+id);
+  if(panel)panel.classList.add('on');
+  var btn=document.querySelector('[onclick="show(\''+id+'\')"]');
+  if(btn)btn.classList.add('on');
+}
+</script>
+</body>
+</html>

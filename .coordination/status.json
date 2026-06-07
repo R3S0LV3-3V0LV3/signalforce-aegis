@@ -1,0 +1,94 @@
+{
+  "version": "0.1.0",
+  "updated_at": "2026-06-07",
+  "current_phase": "Bootstrap and contracts",
+  "current_wave": "Wave 0",
+  "active_task": null,
+  "task_states": [
+    "planned",
+    "claimed",
+    "in_progress",
+    "blocked",
+    "ready_for_review",
+    "merged",
+    "superseded"
+  ],
+  "features": {
+    "FS-00": {
+      "name": "Coordination, Handoff, And Logging System",
+      "owner": "codex",
+      "status": "merged"
+    },
+    "FS-01": {
+      "name": "Config, Shared Types, And Storage Contracts",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-02": {
+      "name": "Digest Ingestion And Corpus Staging",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-03": {
+      "name": "Signal Lifecycle And Frontier World Model",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-04": {
+      "name": "Retrieval System",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-05": {
+      "name": "Blueprint Compiler And BlueprintMemory",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-06": {
+      "name": "Orchestrator And Validator-Gated DAG Execution",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-07": {
+      "name": "Stateless MCP Broker And Tasks",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-08": {
+      "name": "Sandbox And Safe Tool Adapters",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-09": {
+      "name": "Evaluation Harness And Golden Suite",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-10": {
+      "name": "Observability, Analytics, And Reports",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-11": {
+      "name": "API, Dashboard, And CLI Daily Workflow",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-12": {
+      "name": "Watchlist And Builder's Action List",
+      "owner": "unassigned",
+      "status": "planned"
+    },
+    "FS-13": {
+      "name": "Packaging, Operations, And Local Service Lifecycle",
+      "owner": "unassigned",
+      "status": "planned"
+    }
+  },
+  "active_blockers": [
+    "BLK-0001",
+    "BLK-0002",
+    "BLK-0003"
+  ],
+  "open_deviations": []
+}

@@ -1,0 +1,14 @@
+{
+  "name": "signalforge-aegis",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "PROMPTFOO_CONFIG_DIR=.promptfoo promptfoo eval --config configs/promptfoo.yaml",
+    "eval:version": "PROMPTFOO_CONFIG_DIR=.promptfoo promptfoo --version"
+  },
+  "devDependencies": {
+    "better-sqlite3": "^12.10.0",
+    "promptfoo": "^0.121.15"
+  }
+}

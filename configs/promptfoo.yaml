@@ -1,0 +1,9 @@
+description: SignalForge Aegis bootstrap eval placeholder
+prompts:
+  - "Return the word ok."
+providers:
+  - echo
+tests:
+  - assert:
+      - type: contains
+        value: ok
