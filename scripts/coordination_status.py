@@ -57,6 +57,30 @@ TASK_STATES = {
     "superseded",
 }
 
+TASK_REQUIRED_FIELDS = [
+    "Status:",
+    "Owner:",
+    "Feature stream:",
+    "File scope:",
+    "Source guide sections:",
+    "Dependency gate:",
+    "Blockers:",
+    "Deviations:",
+]
+
+HANDOFF_REQUIRED_SECTIONS = [
+    "## Summary",
+    "## Files Changed",
+    "## Commands Run",
+    "## Tests",
+    "## Source-Backed Wiring",
+    "## Artifacts Created",
+    "## Blockers",
+    "## Deviations",
+    "## Recommendations",
+    "## Suggested Next Owner",
+]
+
 
 def fail(message: str) -> None:
     print(f"coordination-check failed: {message}", file=sys.stderr)
@@ -159,14 +183,72 @@ def check_task_files() -> None:
     if not task_files:
         fail("no task files found in .coordination/tasks")
 
+    handoff_paths: set[Path] = set()
+
     for path in task_files:
         text = path.read_text(encoding="utf-8")
+        for field in TASK_REQUIRED_FIELDS:
+            if field not in text:
+                fail(f"{path} missing required task field: {field}")
+
+        task_id = path.stem
+        if f"# {task_id}:" not in text:
+            fail(f"{path} heading does not match task id")
+
         state_match = re.search(r"^- Status:\s*(\S+)", text, re.MULTILINE)
         if not state_match:
             fail(f"{path} missing Status field")
         state = state_match.group(1)
         if state not in TASK_STATES:
             fail(f"{path} has invalid Status: {state}")
+
+        if state == "merged":
+            handoff_match = re.search(
+                r"\.coordination/handoffs/[\w.-]+\.md", text, re.MULTILINE
+            )
+            if not handoff_match:
+                fail(f"{path} is merged but does not reference a handoff file")
+            handoff_path = ROOT / handoff_match.group(0)
+            if not handoff_path.is_file():
+                fail(f"{path} references missing handoff file: {handoff_match.group(0)}")
+            handoff_paths.add(handoff_path)
+
+    check_handoff_files(handoff_paths)
+
+
+def check_handoff_files(expected_paths: set[Path]) -> None:
+    handoff_dir = ROOT / ".coordination/handoffs"
+    handoff_files = [path for path in handoff_dir.glob("*.md") if path.name != "README.md"]
+    if not handoff_files:
+        fail("no handoff files found in .coordination/handoffs")
+
+    for path in handoff_files:
+        text = path.read_text(encoding="utf-8")
+        for section in HANDOFF_REQUIRED_SECTIONS:
+            if section not in text:
+                fail(f"{path} missing required handoff section: {section}")
+
+        heading_match = re.search(r"^# HANDOFF:\s*(TASK-[\w-]+)", text, re.MULTILINE)
+        field_match = re.search(r"^- Task id:\s*(TASK-[\w-]+)", text, re.MULTILINE)
+        status_match = re.search(r"^- Status:\s*(\S+)", text, re.MULTILINE)
+        if not heading_match:
+            fail(f"{path} missing HANDOFF heading task id")
+        if not field_match:
+            fail(f"{path} missing Task id field")
+        if heading_match.group(1) != field_match.group(1):
+            fail(f"{path} heading task id does not match Task id field")
+        if not status_match:
+            fail(f"{path} missing Status field")
+        if status_match.group(1) not in TASK_STATES:
+            fail(f"{path} has invalid Status: {status_match.group(1)}")
+
+        task_path = ROOT / ".coordination/tasks" / f"{field_match.group(1)}.md"
+        if not task_path.is_file():
+            fail(f"{path} references missing task file: {task_path}")
+
+    missing_expected = sorted(path for path in expected_paths if path not in handoff_files)
+    if missing_expected:
+        fail(f"merged tasks reference handoffs that were not validated: {missing_expected}")
 
 
 def main() -> None:

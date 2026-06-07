@@ -102,7 +102,3 @@ docker/volumes/
 
 # Private research corpora / scratch archives
 .archive/
-
-# Coordination runtime logs; keep protocol/templates/status tracked
-.coordination/handoffs/*.md
-!.coordination/handoffs/README.md

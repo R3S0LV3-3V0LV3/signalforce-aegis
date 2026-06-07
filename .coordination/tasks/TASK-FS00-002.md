@@ -5,6 +5,8 @@
 - Feature stream: FS-00
 - Wave: Wave 0
 - File scope: `docs/source-backed-implementation-guide.md`, `docs/implementation-plan.md`, `docs/README.md`, `scripts/coordination_status.py`, `.coordination/tasks/TASK-FS00-002.md`, `.coordination/handoffs/20260607-0154-TASK-FS00-002.md`
+- Source guide sections: Research Provenance, Retrieval Policy Stack, Context Engineering And Memory Separation, Orchestration And Validator-Gated DAG Execution, Stateless MCP-Style Broker And Tool Security
+- Dependency gate: Bootstrap documentation gate
 - Start time: 2026-06-07
 - Target completion: 2026-06-07
 - Blockers: none
@@ -40,6 +42,12 @@ Create a source-backed implementation guide for the specialized techniques named
 - The implementation plan points to the supplementary guide.
 - Coordination validation fails if the guide is missing core sections.
 - Work is logged with a handoff record.
+
+## Source-Backed Wiring
+
+- Interface proof: `docs/source-backed-implementation-guide.md` exists and is linked from the plan.
+- Gate proof: `coordination-check` requires source guide anchors.
+- Deferred/blocked dependencies: runtime technique implementation remains feature-stream gated.
 
 ## Handoff Notes
 

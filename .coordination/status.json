@@ -86,7 +86,6 @@
     }
   },
   "active_blockers": [
-    "BLK-0001",
     "BLK-0002",
     "BLK-0003"
   ],

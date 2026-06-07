@@ -5,6 +5,8 @@
 - Feature stream: FS-00
 - Wave: 0
 - File scope: `docs/`, `.coordination/`, `scripts/coordination_status.py`, `Makefile`
+- Source guide sections: not applicable; source-backed guide was created in TASK-FS00-002
+- Dependency gate: Bootstrap coordination gate
 - Start time: 2026-06-07
 - Target completion: 2026-06-07
 - Blockers: none
@@ -42,6 +44,12 @@ Create the single-source implementation plan system and multi-CLI handoff protoc
 - Required coordination directories exist.
 - Coordination validator passes.
 - Tests and lint pass.
+
+## Source-Backed Wiring
+
+- Interface proof: coordination directories, templates, status JSON, Make targets, and validator exist.
+- Gate proof: `make coordination-check` passes.
+- Deferred/blocked dependencies: source-backed guide was added in TASK-FS00-002.
 
 ## Handoff Notes
 
